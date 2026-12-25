@@ -39,9 +39,25 @@ static partial class Program
         }
         catch (Exception e)
         {
-            Console.WriteLine($"Помилка: {e.Message}");
+            Console.WriteLine($"Помилка: {Explain(e)}");
             return 1;
         }
+    }
+
+    public static string Explain(Exception e)
+    {
+        const int sharingViolation = unchecked((int)0x80070020);
+        const int diskFull = unchecked((int)0x80070070);
+        return e switch
+        {
+            FileNotFoundException file => $"Немає файлу {file.FileName}.",
+            DirectoryNotFoundException => "Немає теки з таким файлом. Перевір шлях.",
+            UnauthorizedAccessException => "Немає доступу до файлу або теки. Можливо, файл лише для читання.",
+            IOException { HResult: sharingViolation } =>
+                "Файл відкрито в іншій програмі, наприклад в Excel. Закрий його там і спробуй ще раз.",
+            IOException { HResult: diskFull } => "На диску бракує місця.",
+            _ => e.Message,
+        };
     }
 
     /// <summary>Віконна програма не має своєї консолі, тож пишемо в консоль, з якої її запустили.</summary>

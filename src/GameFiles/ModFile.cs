@@ -74,16 +74,16 @@ public sealed record ModFile(string Name, string Author, IReadOnlyList<ModAsset>
                     || bytes.Length < Toc.HeaderSize
                     || BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4)) != bytes.Length - Toc.HeaderSize
                     || assets.Any(a => a.Group == group && a.Id == id))
-                    throw new InvalidDataException($"неправильний запис «{entry.FullName}»");
+                    throw new FormatException($"неправильний запис «{entry.FullName}»");
                 assets.Add(new ModAsset(group, id, bytes[..Toc.HeaderSize], bytes[Toc.HeaderSize..]));
             }
             if (assets.Count == 0)
-                throw new InvalidDataException("усередині немає ассетів");
+                throw new FormatException("усередині немає ассетів");
 
-            var infoEntry = zip.GetEntry(InfoName) ?? throw new InvalidDataException($"немає {InfoName}");
+            var infoEntry = zip.GetEntry(InfoName) ?? throw new FormatException($"немає {InfoName}");
             using var info = JsonDocument.Parse(ReadEntry(infoEntry));
             if (Text("game") != Game)
-                throw new InvalidDataException("він для іншої гри");
+                throw new FormatException("він для іншої гри");
             return new ModFile(Text("name"), Text("author"), assets);
 
             string Text(string property) =>
@@ -91,11 +91,15 @@ public sealed record ModFile(string Name, string Author, IReadOnlyList<ModAsset>
                 && info.RootElement.TryGetProperty(property, out var value)
                 && value.ValueKind == JsonValueKind.String
                     ? value.GetString()!
-                    : throw new InvalidDataException($"в {InfoName} немає поля «{property}»");
+                    : throw new FormatException($"в {InfoName} немає поля «{property}»");
+        }
+        catch (FormatException e) // наші перевірки вище й у ReadEntry
+        {
+            throw new InvalidDataException($"Файл мода {fileName} зіпсований: {e.Message}.", e);
         }
         catch (Exception e) when (e is InvalidDataException or EndOfStreamException or JsonException or NotSupportedException)
         {
-            throw new InvalidDataException($"Файл мода {fileName} зіпсований: {e.Message.TrimEnd('.')}.", e);
+            throw new InvalidDataException($"Файл мода {fileName} зіпсований: його обрізано або це не той файл.", e);
         }
     }
 
@@ -106,7 +110,7 @@ public sealed record ModFile(string Name, string Author, IReadOnlyList<ModAsset>
         stream.CopyTo(bytes);
         byte[] result = bytes.ToArray();
         if (result.Length != entry.Length || Crc32.OfZip(result) != entry.Crc32)
-            throw new InvalidDataException($"не збігається контрольна сума «{entry.FullName}»");
+            throw new FormatException($"не збігається контрольна сума «{entry.FullName}»");
         return result;
     }
 }

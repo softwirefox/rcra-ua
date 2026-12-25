@@ -92,7 +92,7 @@ public partial class MainWindow : Window
         catch (Exception e)
         {
             ReportBox.Foreground = Brushes.Firebrick;
-            ReportBox.Text = $"Помилка: {e.Message}";
+            ReportBox.Text = $"Помилка: {Program.Explain(e)}";
         }
         Progress.IsIndeterminate = false;
         Progress.Visibility = Visibility.Hidden;
