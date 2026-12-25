@@ -31,6 +31,42 @@
 
 ## Про переклад
 
+<table>
+<tr>
+<td width="50%"><a href="docs/screenshots/11.webp"><img src="docs/screenshots/11.webp" alt="Ратчет хвилюється, чи вони не видихлися"></a></td>
+<td width="50%"><a href="docs/screenshots/03.webp"><img src="docs/screenshots/03.webp" alt="Кленк дарує Ратчету Виміратор"></a></td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/screenshots/05.webp"><img src="docs/screenshots/05.webp" alt="Зуркон-молодший рекламує Трощибомбу"></a></td>
+<td width="50%"><a href="docs/screenshots/09.webp"><img src="docs/screenshots/09.webp" alt="Галерея: Знижбандити"></a></td>
+</tr>
+</table>
+
+<details>
+<summary><b>Ще 8 скріншотів</b></summary>
+<br>
+
+<table>
+<tr>
+<td width="50%"><a href="docs/screenshots/00.webp"><img src="docs/screenshots/00.webp" alt="Капітан Кварк представляє Ратчета на параді"></a></td>
+<td width="50%"><a href="docs/screenshots/01.webp"><img src="docs/screenshots/01.webp" alt="Іржавий Піт коментує бій"></a></td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/screenshots/02.webp"><img src="docs/screenshots/02.webp" alt="Рівет допомагає дістатися додому"></a></td>
+<td width="50%"><a href="docs/screenshots/04.webp"><img src="docs/screenshots/04.webp" alt="Крамниця зброї: Примушувач"></a></td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/screenshots/06.webp"><img src="docs/screenshots/06.webp" alt="Панна Зуркон іще новенька у шпигунстві"></a></td>
+<td width="50%"><a href="docs/screenshots/07.webp"><img src="docs/screenshots/07.webp" alt="Репліки під час бою"></a></td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/screenshots/08.webp"><img src="docs/screenshots/08.webp" alt="Мапа Корсона V"></a></td>
+<td width="50%"><a href="docs/screenshots/10.webp"><img src="docs/screenshots/10.webp" alt="Налаштування дисплея"></a></td>
+</tr>
+</table>
+
+</details>
+
 - Зроблений під англійську озвучку: структура фраз узгоджується з послідовністю і довжиною оригіналу, тож субтитри збігаються з озвученням. 
 - Жарти, рими й вигадані назви перекладені не дослівно, а адаптовані для збереження сенсу й настрою:
 
