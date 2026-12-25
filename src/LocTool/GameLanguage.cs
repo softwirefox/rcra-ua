@@ -2,7 +2,7 @@ using System.IO;
 
 namespace LocTool;
 
-/// <summary>Мова гри з таблиці в requirements.md.</summary>
+/// <summary>Мова з меню гри: група, ключ назви в меню та слово «українська» цією мовою.</summary>
 /// <param name="UkrainianName">Як цією мовою пишеться «українська».</param>
 /// <param name="NameKeys">Ключі, під якими лежить назва цієї мови в меню.</param>
 sealed record GameLanguage(int Number, string Code, string Name, string UkrainianName, params string[] NameKeys)

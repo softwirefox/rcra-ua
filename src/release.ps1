@@ -26,14 +26,14 @@ if (-not $Game -or -not (Test-Path "$Game\RiftApart.exe")) {
 
 # компонувальник Native AOT шукає Visual Studio через vswhere.exe
 $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+$release = 'publish\release'
 $player = 'publish\rcra-ua'
-$zip = 'publish\rcra-ua.zip'
 
-Run 'LocTool' { dotnet publish src\LocTool -o publish\LocTool --nologo -v quiet }
+Run 'LocTool' { dotnet publish src\LocTool -o $release --nologo -v quiet }
 Run 'Інсталятор' { dotnet publish src\Installer -o $player --nologo -v quiet }
-Run 'Самоперевірка' { .\publish\LocTool\LocTool.exe --selftest $Game | Out-Host }
-Run 'Мод із translate\uk.csv' { .\publish\LocTool\LocTool.exe --build $Game translate\uk.csv en_uk "$player\rcra-ua_en-uk.mod" | Out-Host }
-Compress-Archive "$player\UA-Installer.exe", "$player\rcra-ua_en-uk.mod" $zip -Force
+Run 'Самоперевірка' { & "$release\LocTool.exe" --selftest $Game | Out-Host }
+Run 'Мод із translate\uk.csv' { & "$release\LocTool.exe" --build $Game translate\uk.csv en_uk "$player\rcra-ua_en-uk.mod" | Out-Host }
+Compress-Archive "$player\UA-Installer.exe", "$player\rcra-ua_en-uk.mod" "$release\rcra-ua.zip" -Force
 
-Write-Host "`nГотово: $zip" -ForegroundColor Green
-Write-Host 'Це єдиний файл, який треба додати до релізу на GitHub.'
+Write-Host "`nГотово. До релізу на GitHub додай усе з теки $release`:" -ForegroundColor Green
+Get-ChildItem $release | ForEach-Object { Write-Host "  $($_.Name)" }

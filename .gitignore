@@ -17,3 +17,4 @@ translate/test_translate.csv
 translate/batches/
 translate/work/
 __pycache__/
+backup/

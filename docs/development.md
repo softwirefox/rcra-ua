@@ -4,7 +4,7 @@
 
 1. Онови переклад у `translate/uk.csv`.
 2. Запусти `release.bat`. Він збере програми, перевірить їх на файлах гри, створить мод і спакує архів.
-3. На GitHub створи реліз і додай туди **`publish/rcra-ua.zip`**. Назву файла не міняй: на неї веде кнопка «Завантажити» в README.
+3. На GitHub створи реліз і додай туди **обидва файли з `publish/release/`**. Назв не міняй: на них ведуть посилання в README.
 
 Гру скрипт шукає в бібліотеках Steam і лише читає. Якщо не знайде, вкажи теку: `release.bat "D:\Games\Rift Apart"`.
 
@@ -25,9 +25,9 @@
 
 | Де | Що |
 |---|---|
-| `publish/rcra-ua.zip` | для релізу |
-| `publish/rcra-ua/` | те саме, розпаковане: перевірити на своїй грі |
-| `publish/LocTool/` | програма для перекладача |
+| `publish/release/rcra-ua.zip` | для релізу: українізатор для гравців |
+| `publish/release/LocTool.exe` | для релізу: програма для перекладачів |
+| `publish/rcra-ua/` | вміст `rcra-ua.zip`, розпакований: перевірити на своїй грі |
 
 Файли з оригінальними текстами гри (`translate/rcra_*.csv`, `translate/batches/` тощо) лежать лише на комп'ютері перекладача: у репозиторій вони не потрапляють.
 
@@ -49,8 +49,8 @@
 Без вікна:
 
 ```powershell
-.\publish\LocTool\LocTool.exe --build "<тека гри>" translate\uk.csv en_uk ukrainian.mod | Out-Host
-.\publish\LocTool\LocTool.exe --selftest "<тека гри>" | Out-Host
+.\publish\release\LocTool.exe --build "<тека гри>" translate\uk.csv en_uk ukrainian.mod | Out-Host
+.\publish\release\LocTool.exe --selftest "<тека гри>" | Out-Host
 ```
 
 ## Як працює інсталятор
