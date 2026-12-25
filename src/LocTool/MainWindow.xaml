@@ -1,0 +1,68 @@
+<Window x:Class="LocTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LocTool — тексти Ratchet &amp; Clank: Rift Apart"
+        Width="760" Height="640" MinWidth="600" MinHeight="520"
+        FontSize="14" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="14,5" />
+        </Style>
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="110" />
+        </Grid.RowDefinitions>
+
+        <StackPanel x:Name="Controls">
+            <TextBlock Text="Тека гри" />
+            <DockPanel Margin="0,4,0,16">
+                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Вибрати…" Click="ChooseFolder" />
+                <TextBox x:Name="FolderBox" AutomationProperties.Name="Тека гри" VerticalContentAlignment="Center" Padding="4,0" />
+            </DockPanel>
+
+            <TextBlock Text="Мови для експорту" />
+            <ListBox x:Name="ExportList" SelectionMode="Multiple" Margin="0,4,0,8" Padding="4"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Focusable" Value="False" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <CheckBox Margin="4,3" Content="{Binding Name}"
+                                              IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                <Button Content="Експортувати в CSV…" Click="ExportCsv" />
+                <Button Margin="8,0,0,0" Content="Усі мови" Click="SelectAll" />
+                <Button Margin="8,0,0,0" Content="Жодної" Click="SelectNone" />
+            </StackPanel>
+
+            <TextBlock Text="У яку мову записувати колонку перекладу" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,16">
+                <ComboBox x:Name="TargetBox" Width="200" DisplayMemberPath="Name" VerticalContentAlignment="Center"
+                          AutomationProperties.Name="У яку мову записувати колонку перекладу" />
+                <Button Margin="8,0,0,0" Content="Імпортувати CSV і створити мод…" Click="ImportCsv" />
+            </StackPanel>
+        </StackPanel>
+
+        <DockPanel Grid.Row="1">
+            <ProgressBar x:Name="Progress" DockPanel.Dock="Top" Height="4" Margin="0,0,0,4" Visibility="Hidden" />
+            <TextBox x:Name="ReportBox" AutomationProperties.Name="Звіт" IsReadOnly="True" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" Padding="6" />
+        </DockPanel>
+    </Grid>
+</Window>
