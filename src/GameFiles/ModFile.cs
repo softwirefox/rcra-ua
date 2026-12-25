@@ -21,12 +21,11 @@ public sealed record ModAsset(int Group, ulong Id, byte[] Header, byte[] Data)
 /// <summary>Файл мода (format.md, розділ 7).</summary>
 public sealed record ModFile(string Name, string Author, IReadOnlyList<ModAsset> Assets)
 {
-    public const string Extension = ".stage";
+    public const string Extension = ".mod";
     public const string DefaultName = "Ukrainian Localization";
     public const string DefaultAuthor = "softwirefox";
 
     const string InfoName = "info.json";
-    const string Game = "RCRA";
 
     public void Save(string path) => SafeFile.Write(path, stream =>
     {
@@ -41,11 +40,8 @@ public sealed record ModFile(string Name, string Author, IReadOnlyList<ModAsset>
         using var info = Create(InfoName);
         using var json = new Utf8JsonWriter(info, new JsonWriterOptions { Indented = true });
         json.WriteStartObject();
-        json.WriteString("game", Game);
         json.WriteString("name", Name);
         json.WriteString("author", Author);
-        json.WriteStartArray("headerless");
-        json.WriteEndArray();
         json.WriteEndObject();
 
         Stream Create(string name)
@@ -82,8 +78,6 @@ public sealed record ModFile(string Name, string Author, IReadOnlyList<ModAsset>
 
             var infoEntry = zip.GetEntry(InfoName) ?? throw new FormatException($"немає {InfoName}");
             using var info = JsonDocument.Parse(ReadEntry(infoEntry));
-            if (Text("game") != Game)
-                throw new FormatException("він для іншої гри");
             return new ModFile(Text("name"), Text("author"), assets);
 
             string Text(string property) =>

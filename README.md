@@ -33,7 +33,7 @@ LocTool лише читає теку гри. Якщо `toc` уже змінен�
 Те саме без вікна:
 
 ```powershell
-.\publish\LocTool\LocTool.exe --build "<тека гри>" translate\uk.csv en_uk mod.stage | Out-Host
+.\publish\LocTool\LocTool.exe --build "<тека гри>" translate\uk.csv en_uk ukrainian.mod | Out-Host
 .\publish\LocTool\LocTool.exe --selftest "<тека гри>" | Out-Host
 ```
 
@@ -41,7 +41,7 @@ LocTool лише читає теку гри. Якщо `toc` уже змінен�
 
 ## Гравцеві
 
-1. Поклади `UA-Installer.exe` і один файл `*.stage` в одну теку.
+1. Поклади `UA-Installer.exe` і один файл `*.mod` в одну теку.
 2. Закрий гру й запусти інсталятор. Він сам знайде гру в бібліотеках Steam або попросить шлях.
 3. У налаштуваннях гри вибери мову тексту «УКРАЇНСЬКА».
 
