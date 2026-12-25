@@ -1,5 +1,8 @@
 namespace GameFiles;
 
+/// <summary>Повна таблиця тексту з мода. Asset — її номер у <c>toc</c>.</summary>
+sealed record BuiltTable(int Group, int Asset, byte[] Data);
+
 /// <summary>Тека гри: читання ассетів, встановлення й видалення мода.</summary>
 public sealed class Game(string folder)
 {
@@ -63,22 +66,14 @@ public sealed class Game(string folder)
         bool modded = FindOriginalToc() != tocPath;
         var toc = ReadOriginalToc();
 
-        log("Складаю таблиці тексту з файлів гри та мода");
+        var tables = BuildTables(toc, mod, log);
         int archive = toc.AddArchive(ModArchive);
-        var tables = new List<byte[]>();
-        var missing = new HashSet<string>();
         uint offset = 0;
-        foreach (var (group, changes) in mod.Texts.OrderBy(pair => pair.Key))
+        foreach (var table in tables)
         {
-            var table = ReadTexts(toc, group);
-            missing.UnionWith(table.Apply(changes));
-            byte[] bytes = table.ToBytes();
-            tables.Add(bytes);
-            toc.Redirect(toc.Find(group, TextTable.AssetId), (uint)bytes.Length, archive, offset);
-            offset = checked(offset + (uint)bytes.Length);
+            toc.Redirect(table.Asset, table.Data.Length, archive, offset);
+            offset = checked(offset + (uint)table.Data.Length);
         }
-        if (missing.Count > 0)
-            log($"Пропущено ключів, яких немає в цій версії гри: {missing.Count}");
 
         if (modded)
         {
@@ -94,11 +89,37 @@ public sealed class Game(string folder)
         Directory.CreateDirectory(Path.GetDirectoryName(modPath)!);
         SafeFile.Write(modPath, stream =>
         {
-            foreach (byte[] table in tables) stream.Write(table);
+            foreach (var table in tables) stream.Write(table.Data);
         });
 
         log("Оновлюю toc");
         SafeFile.Write(tocPath, stream => stream.Write(toc.ToBytes()));
+    }
+
+    /// <summary>Записує файл для мод-менеджера з тими самими таблицями, що й під час встановлення. Гру лише читає.</summary>
+    public void SaveStage(ModFile mod, string path, Action<string> log)
+    {
+        var toc = ReadOriginalToc();
+        var tables = BuildTables(toc, mod, log);
+        log($"Створюю {Path.GetFileName(path)}");
+        StageFile.Save(path, mod, toc, tables);
+    }
+
+    /// <summary>Складає повні таблиці з оригінальних текстів гри та змін із мода.</summary>
+    List<BuiltTable> BuildTables(Toc original, ModFile mod, Action<string> log)
+    {
+        log("Складаю таблиці тексту з файлів гри та мода");
+        var tables = new List<BuiltTable>();
+        var missing = new HashSet<string>();
+        foreach (var (group, changes) in mod.Texts.OrderBy(pair => pair.Key))
+        {
+            var table = ReadTexts(original, group);
+            missing.UnionWith(table.Apply(changes));
+            tables.Add(new BuiltTable(group, original.Find(group, TextTable.AssetId), table.ToBytes()));
+        }
+        if (missing.Count > 0)
+            log($"Пропущено ключів, яких немає в цій версії гри: {missing.Count}");
+        return tables;
     }
 
     /// <summary>Повертає оригінальний <c>toc</c> і видаляє наш архів.</summary>

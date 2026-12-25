@@ -285,6 +285,11 @@ static class SelfTest
         byte[] installed = File.ReadAllBytes(sandboxToc);
         CompareWithOriginal(sandbox, game, mod);
 
+        string stagePath = Path.Combine(folder, "test.stage");
+        sandbox.SaveStage(mod, stagePath, _ => { });
+        CompareStage(sandbox, stagePath, mod);
+        Check(File.ReadAllBytes(sandboxToc).AsSpan().SequenceEqual(installed), "файл .stage змінив toc");
+
         // Повторне встановлення читає тексти через toc.BAK. Невідомий ключ нічого не змінює, але його видно.
         var log = new List<string>();
         sandbox.Install(WithText(mod, 16, "NO_SUCH_KEY", "а"), log.Add);
@@ -296,6 +301,22 @@ static class SelfTest
         Check(File.ReadAllBytes(sandboxToc).AsSpan().SequenceEqual(tocBytes), "після видалення toc не оригінальний");
         Check(!File.Exists(Path.Combine(folder, Game.ModArchive)), "архів мода не видалено");
     });
+
+    /// <summary>У .stage лежать ті самі таблиці, що встановлено в гру, із заголовками.</summary>
+    static void CompareStage(Game installed, string stagePath, ModFile mod)
+    {
+        var toc = installed.ReadToc();
+        using var zip = ZipFile.OpenRead(stagePath);
+        Check(zip.Entries.Count == mod.Texts.Count + 1 && zip.GetEntry("info.json") != null, ".stage: не ті файли");
+        foreach (int group in mod.Texts.Keys)
+        {
+            int asset = toc.Find(group, TextTable.AssetId);
+            using var stream = zip.GetEntry($"{group}/BE55D94F171BF8DE")!.Open();
+            var content = new MemoryStream();
+            stream.CopyTo(content);
+            Check(content.ToArray().AsSpan().SequenceEqual([.. toc.Header(asset), .. installed.ReadAsset(toc, asset)]), $".stage: група {group}");
+        }
+    }
 
     static ModFile WithText(ModFile mod, int group, string key, string text)
     {

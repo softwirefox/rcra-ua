@@ -119,11 +119,19 @@ public sealed class Toc
         return old.Length / ArchiveSize;
     }
 
-    /// <summary>Спрямовує наявний ассет на інші дані. У його заголовку змінюється лише розмір.</summary>
-    public void Redirect(int asset, uint size, int archive, uint offset)
+    /// <summary>Копія заголовка ассета, у якій записано інший розмір даних.</summary>
+    public byte[] HeaderFor(int asset, int size)
     {
-        BinaryPrimitives.WriteUInt32LittleEndian(Header(asset)[4..], size);
+        byte[] header = Header(asset).ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(4), size);
+        return header;
+    }
+
+    /// <summary>Спрямовує наявний ассет на інші дані. У його заголовку змінюється лише розмір.</summary>
+    public void Redirect(int asset, int size, int archive, uint offset)
+    {
+        HeaderFor(asset, size).CopyTo(Header(asset));
         ref var placement = ref file.Items<Placement>(PlacementsId)[asset];
-        placement = placement with { Size = size, Archive = (uint)archive, Offset = offset };
+        placement = placement with { Size = (uint)size, Archive = (uint)archive, Offset = offset };
     }
 }

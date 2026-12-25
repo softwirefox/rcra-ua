@@ -6,6 +6,9 @@ namespace Installer;
 
 static class Program
 {
+    const string StageName = "rcra-ua.stage";
+    const int SharingViolation = unchecked((int)0x80070020);
+
     static int Main()
     {
         Console.OutputEncoding = Encoding.UTF8;
@@ -51,25 +54,37 @@ static class Program
         if (others.Count > 0)
         {
             Console.WriteLine($"У грі стоять інші моди: {string.Join(", ", others)}");
-            Console.WriteLine("Якщо продовжити, вони перестануть працювати.");
         }
 
         ConsoleKey choice = ConsoleKey.Enter;
         if (oursInstalled)
         {
             Console.WriteLine("Українську локалізацію вже встановлено.");
-            Console.WriteLine("[Enter] оновити   [D] видалити   [Esc] вийти");
-            choice = WaitKey(ConsoleKey.Enter, ConsoleKey.D, ConsoleKey.Escape);
+            if (others.Count > 0)
+                Console.WriteLine("Якщо її оновити чи видалити, інші моди перестануть працювати.");
+            Console.WriteLine("[Enter] оновити");
+            Console.WriteLine("[D]     видалити");
+            Console.WriteLine($"[S]     створити файл {StageName} для мод-менеджера");
+            Console.WriteLine("[Esc]   вийти");
+            choice = WaitKey(ConsoleKey.Enter, ConsoleKey.D, ConsoleKey.S, ConsoleKey.Escape);
         }
         else if (others.Count > 0)
         {
-            Console.WriteLine("[Enter] продовжити   [Esc] вийти");
-            choice = WaitKey(ConsoleKey.Enter, ConsoleKey.Escape);
+            Console.WriteLine("[Enter] поставити лише українську локалізацію, інші моди перестануть працювати");
+            Console.WriteLine($"[S]     створити файл {StageName} для мод-менеджера, щоб усе працювало разом");
+            Console.WriteLine("[Esc]   вийти");
+            choice = WaitKey(ConsoleKey.Enter, ConsoleKey.S, ConsoleKey.Escape);
         }
 
         if (choice == ConsoleKey.Escape)
         {
             Console.WriteLine("Нічого не змінено.");
+            return;
+        }
+
+        if (choice == ConsoleKey.S)
+        {
+            SaveStage(game, modPath);
             return;
         }
 
@@ -84,13 +99,34 @@ static class Program
         }
         else
         {
-            PrintStep("Читаю файл мода");
-            var mod = ModFile.Load(modPath);
-            game.Install(mod, PrintStep);
+            game.Install(ReadMod(modPath), PrintStep);
             Console.WriteLine();
             Console.WriteLine("Готово: локалізацію встановлено.");
             Console.WriteLine("Лишилося вибрати її в налаштуваннях гри: мова тексту «УКРАЇНСЬКА» (або «UKRAINIAN»).");
         }
+    }
+
+    static void SaveStage(Game game, string modPath)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, StageName);
+        try
+        {
+            game.SaveStage(ReadMod(modPath), path, PrintStep);
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException { HResult: SharingViolation })
+        {
+            throw new InvalidOperationException($"Не вдалося записати {StageName} поруч з інсталятором. " +
+                "Закрий програму, яка користується цим файлом, або перенеси інсталятор разом із файлом мода в іншу теку.", e);
+        }
+        Console.WriteLine();
+        Console.WriteLine($"Готово: {path}");
+        Console.WriteLine("Додай цей файл у свій мод-менеджер. Сама гра не змінилася.");
+    }
+
+    static ModFile ReadMod(string path)
+    {
+        PrintStep("Читаю файл мода");
+        return ModFile.Load(path);
     }
 
     static string FindModFile()
@@ -131,14 +167,13 @@ static class Program
 
     static string Explain(Exception e)
     {
-        const int sharingViolation = unchecked((int)0x80070020);
         const int lockViolation = unchecked((int)0x80070021);
         const int diskFull = unchecked((int)0x80070070);
         return e switch
         {
             UnauthorizedAccessException =>
                 "Немає доступу до файлів гри. Якщо гра запущена, закрий її. Якщо ні, запусти інсталятор від імені адміністратора.",
-            IOException { HResult: sharingViolation or lockViolation } =>
+            IOException { HResult: SharingViolation or lockViolation } =>
                 "Файли гри зайняті іншою програмою. Закрий гру й інші програми для модів та спробуй ще раз.",
             FileNotFoundException or DirectoryNotFoundException =>
                 "У теці гри бракує файлів. Перевір цілісність файлів гри в Steam і спробуй ще раз.",

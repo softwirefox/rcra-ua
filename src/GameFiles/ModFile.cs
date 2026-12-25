@@ -18,7 +18,7 @@ public sealed record ModFile(string Name, string Author, IReadOnlyDictionary<int
     const int MaxEntrySize = 64 << 20; // значно більше за будь-яку таблицю гри
 
     // Без цього кирилиця й &quot; перетворилися б на \uXXXX.
-    static readonly JsonWriterOptions Readable = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    internal static readonly JsonWriterOptions Readable = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public void Save(string path) => SafeFile.Write(path, stream =>
     {
