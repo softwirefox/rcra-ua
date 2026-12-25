@@ -54,24 +54,31 @@ public sealed class Game(string folder)
     }
 
     /// <summary>
-    /// Встановлює мод замість усіх, що стоять. Після кожного кроку гра лишається робочою:
-    /// новий <c>toc</c> з'являється останнім, коли все інше вже на диску.
+    /// Встановлює мод замість усіх, що стоять. Нові таблиці складаються в пам'яті з оригінальних,
+    /// тож непридатний мод або файл гри зупиняє роботу ще до першого запису. Далі після кожного кроку
+    /// гра лишається робочою: новий <c>toc</c> з'являється останнім, коли все інше вже на диску.
     /// </summary>
     public void Install(ModFile mod, Action<string> log)
     {
         bool modded = FindOriginalToc() != tocPath;
         var toc = ReadOriginalToc();
 
+        log("Складаю таблиці тексту з файлів гри та мода");
         int archive = toc.AddArchive(ModArchive);
+        var tables = new List<byte[]>();
+        var missing = new HashSet<string>();
         uint offset = 0;
-        foreach (var asset in mod.Assets)
+        foreach (var (group, changes) in mod.Texts.OrderBy(pair => pair.Key))
         {
-            int index = toc.Find(asset.Group, asset.Id);
-            if (index < 0)
-                throw new InvalidDataException($"Мод не підходить до цієї версії гри: ассета {asset.Group}/{asset.Id:X16} у ній немає.");
-            toc.Redirect(index, (uint)asset.Data.Length, archive, offset, asset.Header);
-            offset = checked(offset + (uint)asset.Data.Length);
+            var table = ReadTexts(toc, group);
+            missing.UnionWith(table.Apply(changes));
+            byte[] bytes = table.ToBytes();
+            tables.Add(bytes);
+            toc.Redirect(toc.Find(group, TextTable.AssetId), (uint)bytes.Length, archive, offset);
+            offset = checked(offset + (uint)bytes.Length);
         }
+        if (missing.Count > 0)
+            log($"Пропущено ключів, яких немає в цій версії гри: {missing.Count}");
 
         if (modded)
         {
@@ -87,7 +94,7 @@ public sealed class Game(string folder)
         Directory.CreateDirectory(Path.GetDirectoryName(modPath)!);
         SafeFile.Write(modPath, stream =>
         {
-            foreach (var asset in mod.Assets) stream.Write(asset.Data);
+            foreach (byte[] table in tables) stream.Write(table);
         });
 
         log("Оновлюю toc");

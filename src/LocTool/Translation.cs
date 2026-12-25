@@ -46,7 +46,7 @@ static class Translation
         var game = OpenGame(gameFolder);
         var toc = game.ReadOriginalToc();
         var tables = new Dictionary<GameLanguage, TextTable>();
-        var changed = new HashSet<GameLanguage>();
+        var changes = new Dictionary<int, Dictionary<string, string>>(); // те саме, що ModFile.Texts
         var report = new StringBuilder();
         var warnings = new List<string>();
 
@@ -61,9 +61,8 @@ static class Translation
                 string text = Markup.ToGame(row[index]);
                 if (Markup.Compare(table.Texts[entry], text) is { } problem)
                     warnings.Add($"{language.Code}\t{row[0]}\t{problem}");
-                if (table.SetText(entry, text)) count++;
+                if (Change(language, entry, text)) count++;
             }
-            if (count > 0) changed.Add(language);
             report.AppendLine($"{language.Name}: змінено текстів — {count} із {table.Keys.Count}.");
         }
 
@@ -72,27 +71,36 @@ static class Translation
         if (unknown.Count > 0)
             report.AppendLine($"Невідомих ключів пропущено — {unknown.Count}: {Shorten(unknown, ", ")}");
 
-        if (changed.Count == 0)
+        if (changes.Count == 0)
         {
             report.AppendLine("Змін немає, файл мода не створено.");
             ReportWarnings();
             return new BuildResult(false, report.ToString());
         }
 
-        if (import.Translation != null && changed.Contains(target))
+        if (import.Translation != null && changes.ContainsKey(target.Group))
         {
             RenameLanguage();
             report.AppendLine($"Мова {target.Name} у меню гри тепер називається «{LanguageNameHere}».");
         }
 
-        var assets = GameLanguage.All.Where(changed.Contains).Select(l => ModAsset.FromText(l.Group, tables[l])).ToList();
-        new ModFile(ModFile.DefaultName, ModFile.DefaultAuthor, assets).Save(modPath);
-        report.AppendLine($"Готово, таблиць у моді — {assets.Count}: {modPath}");
+        new ModFile(ModFile.DefaultName, ModFile.DefaultAuthor, changes).Save(modPath);
+        report.AppendLine($"Готово, таблиць у моді — {changes.Count}: {modPath}");
         ReportWarnings();
         return new BuildResult(true, report.ToString());
 
         TextTable Table(GameLanguage language) =>
             tables.TryGetValue(language, out var table) ? table : tables[language] = game.ReadTexts(toc, language.Group);
+
+        // У мод іде лише те, що справді відрізняється від тексту гри.
+        bool Change(GameLanguage language, int entry, string text)
+        {
+            var table = Table(language);
+            if (!table.SetText(entry, text)) return false;
+            if (!changes.TryGetValue(language.Group, out var texts)) changes[language.Group] = texts = [];
+            texts[table.Keys[entry]] = text;
+            return true;
+        }
 
         void ReportWarnings()
         {
@@ -109,8 +117,7 @@ static class Translation
         {
             foreach (var language in GameLanguage.All)
                 foreach (string key in target.NameKeys)
-                    if (Table(language).SetText(Require(Table(language), key), language == target ? LanguageNameHere : language.UkrainianName))
-                        changed.Add(language);
+                    Change(language, Require(Table(language), key), language == target ? LanguageNameHere : language.UkrainianName);
         }
     }
 

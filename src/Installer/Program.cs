@@ -139,6 +139,8 @@ static class Program
                 "Немає доступу до файлів гри. Якщо гра запущена, закрий її. Якщо ні, запусти інсталятор від імені адміністратора.",
             IOException { HResult: sharingViolation or lockViolation } =>
                 "Файли гри зайняті іншою програмою. Закрий гру й інші програми для модів та спробуй ще раз.",
+            FileNotFoundException or DirectoryNotFoundException =>
+                "У теці гри бракує файлів. Перевір цілісність файлів гри в Steam і спробуй ще раз.",
             IOException { HResult: diskFull } => "На диску бракує місця.",
             InvalidDataException or InvalidOperationException => e.Message,
             _ => $"Не вдалося завершити роботу: {e.Message}",

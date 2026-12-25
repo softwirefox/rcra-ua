@@ -92,6 +92,19 @@ public sealed class TextTable
         return true;
     }
 
+    /// <summary>Замінює тексти за ключами. Повертає ключі, яких у таблиці немає.</summary>
+    public List<string> Apply(IReadOnlyDictionary<string, string> changes)
+    {
+        var missing = new List<string>();
+        foreach (var (key, text) in changes)
+        {
+            int index = IndexOf(key);
+            if (index < 0) missing.Add(key);
+            else SetText(index, text);
+        }
+        return missing;
+    }
+
     public byte[] ToBytes()
     {
         var pool = new MemoryStream();

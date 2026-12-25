@@ -77,7 +77,7 @@ public sealed class Toc
         return index < 0 ? -1 : (int)first + index;
     }
 
-    /// <summary>Заголовок ассета. Його байти можна змінювати.</summary>
+    /// <summary>Заголовок ассета (format.md, розділ 3.5).</summary>
     public Span<byte> Header(int asset)
     {
         int offset = Placements[asset].HeaderOffset;
@@ -119,10 +119,10 @@ public sealed class Toc
         return old.Length / ArchiveSize;
     }
 
-    /// <summary>Спрямовує наявний ассет на інші дані. Місце заголовка не змінюється.</summary>
-    public void Redirect(int asset, uint size, int archive, uint offset, ReadOnlySpan<byte> header)
+    /// <summary>Спрямовує наявний ассет на інші дані. У його заголовку змінюється лише розмір.</summary>
+    public void Redirect(int asset, uint size, int archive, uint offset)
     {
-        header.CopyTo(Header(asset));
+        BinaryPrimitives.WriteUInt32LittleEndian(Header(asset)[4..], size);
         ref var placement = ref file.Items<Placement>(PlacementsId)[asset];
         placement = placement with { Size = size, Archive = (uint)archive, Offset = offset };
     }

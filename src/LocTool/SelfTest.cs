@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.IO;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using GameFiles;
@@ -9,6 +11,7 @@ namespace LocTool;
 static class SelfTest
 {
     const int TableCount = 32;
+    const string TextArchive = @"d\localization";
     const string KnownTocHash = "d664d16a512985c2c51342cabbc52069d00c9583fc5c578efedf3c2cd84c626f";
 
     static readonly Dictionary<int, string> KnownTableHashes = new()
@@ -28,6 +31,7 @@ static class SelfTest
         Test("Лапки й переноси рядків", TextConversion);
         Test("Порівняння тегів і плейсхолдерів", MarkupComparison);
         Test("Хеші ключів", KeyHashes);
+        Test("Файл мода: запис, читання, зіпсовані файли", ModFiles);
 
         if (gameFolder == null)
         {
@@ -124,6 +128,45 @@ static class SelfTest
         Check(Crc32.OfZip("123456789"u8) == 0xCBF43926, "звичайна CRC-32");
     }
 
+    static void ModFiles()
+    {
+        InTemporaryFolder(folder =>
+        {
+            string path = Path.Combine(folder, "test" + ModFile.Extension);
+            var texts = new Dictionary<string, string> { ["A"] = " &quot;Ґава&quot;<br> ", ["B"] = "우크라이나어 😀" };
+            new ModFile("Назва", "Автор", new Dictionary<int, Dictionary<string, string>> { [16] = texts }).Save(path);
+            var mod = ModFile.Load(path);
+            Check(mod is { Name: "Назва", Author: "Автор", Texts.Count: 1 } && mod.Texts[16].SequenceEqual(texts), "прочитано не те, що записано");
+
+            const string info = """{"name":"n","author":"a"}""";
+            Fails("неправильний запис", ("info.json", info), ("256.json", "{}"));
+            Fails("неправильний запис", ("info.json", info), ("-8.json", "{}"));
+            Fails("неправильний запис", ("info.json", info), ("../8.json", "{}"));
+            Fails("неправильний запис", ("info.json", info), ("8.json", "{}"), ("08.json", "{}"));
+            Fails("неправильний запис", ("info.json", info), ("16/BE55D94F171BF8DE", "старий формат"));
+            Fails("немає info.json", ("8.json", "{}"));
+            Fails("немає info.json", ("info.json", "{}"), ("8.json", "{}"));
+            Fails("немає текстів", ("info.json", info));
+            Fails("двічі", ("info.json", info), ("8.json", """{"A":"1","A":"2"}"""));
+            Fails("null", ("info.json", info), ("8.json", """{"A":null}"""));
+            foreach (string json in (string[])["", "[]", "{\"A\":1}", "{\"A\":\"b", "{\"A\":\"\\ud800\"}", "{\"A\":\"\u00ff\"}"])
+                Fails("JSON-об'єктом", ("info.json", info), ("8.json", json));
+
+            // Latin1 дає по байту на символ, тож \u00ff вище стає байтом, якого в UTF-8 не буває.
+            void Fails(string problem, params (string Name, string Text)[] entries)
+            {
+                File.Delete(path);
+                using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+                    foreach (var (name, text) in entries)
+                    {
+                        using var stream = zip.CreateEntry(name).Open();
+                        stream.Write(Encoding.Latin1.GetBytes(text));
+                    }
+                CheckFails(() => ModFile.Load(path), problem);
+            }
+        });
+    }
+
     static void TocRoundTrip(byte[] original)
     {
         byte[] rebuilt = Toc.Parse(original).ToBytes();
@@ -141,14 +184,22 @@ static class SelfTest
             int index = toc.Find(group, TextTable.AssetId);
             byte[] original = game.ReadAsset(toc, index);
             var table = new TextTable(original, $"Таблиця групи {group}");
-            var asset = ModAsset.FromText(group, table);
-            Check(asset.Data.AsSpan().SequenceEqual(original), $"група {group}: байти відрізняються");
-            Check(asset.Header.AsSpan().SequenceEqual(toc.Header(index)), $"група {group}: заголовок відрізняється");
+            Check(table.ToBytes().AsSpan().SequenceEqual(original), $"група {group}: байти відрізняються");
+            CheckHeader(toc, index, original.Length);
             if (knownVersion && KnownTableHashes.TryGetValue(group, out string? hash))
                 Check(Hash(original) == hash, $"група {group}: інша контрольна сума");
             foreach (string key in GameLanguage.All.SelectMany(language => language.NameKeys))
                 Check(table.IndexOf(key) >= 0, $"група {group}: немає ключа {key}");
         }
+    }
+
+    /// <summary>Заголовок таблиці тексту: тип, розмір і нулі.</summary>
+    static void CheckHeader(Toc toc, int asset, int size)
+    {
+        byte[] expected = new byte[Toc.HeaderSize];
+        BinaryPrimitives.WriteUInt32LittleEndian(expected, TextTable.ContentType);
+        BinaryPrimitives.WriteInt32LittleEndian(expected.AsSpan(4), size);
+        Check(toc.Header(asset).SequenceEqual(expected), $"ассет {asset}: не той заголовок");
     }
 
     static void ReplaceOneText(Game game)
@@ -187,78 +238,114 @@ static class SelfTest
         }
     }
 
-    static void ModInTemporaryFolder(Game game, byte[] tocBytes)
+    static void ModInTemporaryFolder(Game game, byte[] tocBytes) => InTemporaryFolder(folder =>
     {
-        string folder = Directory.CreateTempSubdirectory("LocTool-selftest-").FullName;
-        try
+        string csvPath = Path.Combine(folder, "test.csv");
+        string modPath = Path.Combine(folder, "test" + ModFile.Extension);
+        var target = GameLanguage.ByCode("en_uk");
+
+        // Експорт і одразу імпорт не дають змін, тож і мода немає.
+        Translation.Export(game.Folder, [target, GameLanguage.ByCode("ja")], csvPath);
+        var result = Translation.Build(game.Folder, ImportTable.Load(csvPath), target, modPath);
+        Check(!result.Created && !File.Exists(modPath), "мод без змін усе одно створено");
+
+        // LANGUAGE_DANISH перекладено тим самим текстом, що й у грі: у мод він потрапити не має.
+        var original = game.ReadTexts(game.ReadOriginalToc(), target.Group);
+        string same = original.Texts[original.IndexOf("LANGUAGE_DANISH")];
+        File.WriteAllText(csvPath, $"key,uk,de\nLANGUAGE_FRENCH,ФРАНЦУЗЬКА,\nLANGUAGE_DANISH,{same},\nNO_SUCH_KEY,а,б\n");
+        result = Translation.Build(game.Folder, ImportTable.Load(csvPath), target, modPath);
+        Check(result.Created && result.Report.Contains("NO_SUCH_KEY"), "немає мода або невідомого ключа у звіті");
+        var mod = ModFile.Load(modPath);
+        Check(mod.Texts.Count == GameLanguage.All.Count, $"таблиць у моді {mod.Texts.Count}");
+        foreach (var language in GameLanguage.All)
         {
-            string csvPath = Path.Combine(folder, "test.csv");
-            string modPath = Path.Combine(folder, "test" + ModFile.Extension);
-            var target = GameLanguage.ByCode("en_uk");
-
-            // Експорт і одразу імпорт не дають змін, тож і мода немає.
-            Translation.Export(game.Folder, [target, GameLanguage.ByCode("ja")], csvPath);
-            var result = Translation.Build(game.Folder, ImportTable.Load(csvPath), target, modPath);
-            Check(!result.Created && !File.Exists(modPath), "мод без змін усе одно створено");
-
-            File.WriteAllText(csvPath, "key,uk,de\nLANGUAGE_FRENCH,ФРАНЦУЗЬКА,\nNO_SUCH_KEY,а,б\n");
-            result = Translation.Build(game.Folder, ImportTable.Load(csvPath), target, modPath);
-            Check(result.Created && result.Report.Contains("NO_SUCH_KEY"), "немає мода або невідомого ключа у звіті");
-            var mod = ModFile.Load(modPath);
-            Check(mod.Assets.Count == GameLanguage.All.Count, $"таблиць у моді {mod.Assets.Count}");
-
-            byte[] damaged = File.ReadAllBytes(modPath);
-            damaged[damaged.Length / 2] ^= 1;
-            File.WriteAllBytes(modPath, damaged);
-            CheckFails(() => ModFile.Load(modPath), "зіпсований");
-
-            string sandboxToc = Path.Combine(folder, "toc");
-            File.WriteAllBytes(sandboxToc, tocBytes);
-            var sandbox = new Game(folder);
-            sandbox.Install(mod, _ => { });
-            CompareTocs(sandbox, game, mod);
-            foreach (var language in GameLanguage.All)
-            {
-                var table = sandbox.ReadTexts(sandbox.ReadToc(), language.Group);
-                string expected = language == target ? "УКРАЇНСЬКА" : language.UkrainianName;
-                Check(table.Texts[table.IndexOf("LANGUAGE_ENGLISHUK")] == expected, $"{language.Code}: не та назва мови");
-                Check(language != target || table.Texts[table.IndexOf("LANGUAGE_FRENCH")] == "ФРАНЦУЗЬКА", "немає перекладу");
-            }
-
-            byte[] installed = File.ReadAllBytes(sandboxToc);
-            sandbox.Install(mod, _ => { });
-            Check(File.ReadAllBytes(sandboxToc).AsSpan().SequenceEqual(installed), "повторне встановлення дало інший toc");
-
-            sandbox.Uninstall(_ => { });
-            Check(File.ReadAllBytes(sandboxToc).AsSpan().SequenceEqual(tocBytes), "після видалення toc не оригінальний");
-            Check(!File.Exists(Path.Combine(folder, Game.ModArchive)), "архів мода не видалено");
+            var expected = new Dictionary<string, string> { ["LANGUAGE_ENGLISHUK"] = language.UkrainianName };
+            if (language == target)
+                expected = new() { ["LANGUAGE_FRENCH"] = "ФРАНЦУЗЬКА", ["LANGUAGE_ENGLISHUK"] = "УКРАЇНСЬКА" };
+            Check(mod.Texts[language.Group].OrderBy(p => p.Key).SequenceEqual(expected.OrderBy(p => p.Key)), $"{language.Code}: у моді не ті тексти");
         }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+
+        byte[] damaged = File.ReadAllBytes(modPath);
+        damaged[damaged.Length / 2] ^= 1;
+        File.WriteAllBytes(modPath, damaged);
+        CheckFails(() => ModFile.Load(modPath), "зіпсований");
+
+        string sandboxToc = Path.Combine(folder, "toc");
+        File.WriteAllBytes(sandboxToc, tocBytes);
+        Directory.CreateDirectory(Path.Combine(folder, "d"));
+        File.Copy(Path.Combine(game.Folder, TextArchive), Path.Combine(folder, TextArchive));
+        var sandbox = new Game(folder);
+
+        CheckFails(() => sandbox.Install(WithText(mod, 201, "A", "б"), _ => { }), "немає таблиці");
+        CheckFails(() => sandbox.Install(WithText(mod, 8, "INVALID", "\0"), _ => { }), "нульовий символ");
+        Check(File.ReadAllBytes(sandboxToc).AsSpan().SequenceEqual(tocBytes) && !File.Exists(sandboxToc + ".BAK")
+            && !Directory.Exists(Path.Combine(folder, @"d\mods")), "непридатний мод щось змінив");
+
+        sandbox.Install(mod, _ => { });
+        byte[] installed = File.ReadAllBytes(sandboxToc);
+        CompareWithOriginal(sandbox, game, mod);
+
+        // Повторне встановлення читає тексти через toc.BAK. Невідомий ключ нічого не змінює, але його видно.
+        var log = new List<string>();
+        sandbox.Install(WithText(mod, 16, "NO_SUCH_KEY", "а"), log.Add);
+        Check(log.Any(step => step.EndsWith("цій версії гри: 1")), "невідомого ключа немає у виводі");
+        Check(File.ReadAllBytes(sandboxToc).AsSpan().SequenceEqual(installed), "повторне встановлення дало інший toc");
+        CompareWithOriginal(sandbox, game, mod);
+
+        sandbox.Uninstall(_ => { });
+        Check(File.ReadAllBytes(sandboxToc).AsSpan().SequenceEqual(tocBytes), "після видалення toc не оригінальний");
+        Check(!File.Exists(Path.Combine(folder, Game.ModArchive)), "архів мода не видалено");
+    });
+
+    static ModFile WithText(ModFile mod, int group, string key, string text)
+    {
+        var texts = mod.Texts.ToDictionary(pair => pair.Key, pair => new Dictionary<string, string>(pair.Value));
+        texts.TryAdd(group, []);
+        texts[group][key] = text;
+        return mod with { Texts = texts };
     }
 
-    static void CompareTocs(Game sandbox, Game game, ModFile mod)
+    /// <summary>Тексти з мода на місці, а решта текстів і решта гри — як в оригіналі.</summary>
+    static void CompareWithOriginal(Game sandbox, Game game, ModFile mod)
     {
         var before = game.ReadOriginalToc();
         var after = sandbox.ReadToc();
         Check(after.Archives.SequenceEqual([.. before.Archives, Game.ModArchive]), "не той список архівів");
         Check(after.AssetIds.SequenceEqual(before.AssetIds), "змінилися id ассетів");
 
-        var installed = mod.Assets.ToDictionary(asset => before.Find(asset.Group, asset.Id));
+        var changed = new HashSet<int>();
+        foreach (var (group, texts) in mod.Texts)
+        {
+            int asset = after.Find(group, TextTable.AssetId);
+            changed.Add(asset);
+            CheckHeader(after, asset, (int)after.Placements[asset].Size);
+            var (old, current) = (game.ReadTexts(before, group), sandbox.ReadTexts(after, group));
+            Check(old.Keys.SequenceEqual(current.Keys), $"група {group}: змінилися ключі");
+            for (int i = 0; i < old.Keys.Count; i++)
+            {
+                Check(current.Texts[i] == texts.GetValueOrDefault(old.Keys[i], old.Texts[i]), $"група {group}: не той текст {old.Keys[i]}");
+                Check(current.Flag(i) == old.Flag(i), $"група {group}: не той прапорець {old.Keys[i]}");
+            }
+        }
+
         for (int i = 0; i < before.Placements.Length; i++)
         {
-            if (installed.TryGetValue(i, out var asset))
-            {
-                Check(sandbox.ReadAsset(after, i).AsSpan().SequenceEqual(asset.Data), $"група {asset.Group}: не ті дані");
-                Check(after.Header(i).SequenceEqual(asset.Header), $"група {asset.Group}: не той заголовок");
-            }
-            else
-            {
-                Check(after.Placements[i] == before.Placements[i], $"змінилося розміщення ассета {i}");
-                Check(before.Placements[i].HeaderOffset < 0 || after.Header(i).SequenceEqual(before.Header(i)), $"змінився заголовок ассета {i}");
-            }
+            if (changed.Contains(i)) continue;
+            Check(after.Placements[i] == before.Placements[i], $"змінилося розміщення ассета {i}");
+            Check(before.Placements[i].HeaderOffset < 0 || after.Header(i).SequenceEqual(before.Header(i)), $"змінився заголовок ассета {i}");
+        }
+    }
+
+    static void InTemporaryFolder(Action<string> action)
+    {
+        string folder = Directory.CreateTempSubdirectory("LocTool-selftest-").FullName;
+        try
+        {
+            action(folder);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
         }
     }
 
