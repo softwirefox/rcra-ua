@@ -51,10 +51,10 @@ static partial class Program
         return e switch
         {
             FileNotFoundException file => $"Немає файлу {file.FileName}.",
-            DirectoryNotFoundException => "Немає теки з таким файлом. Перевір шлях.",
+            DirectoryNotFoundException => "Немає теки з таким файлом. Перевірте шлях.",
             UnauthorizedAccessException => "Немає доступу до файлу або теки. Можливо, файл лише для читання.",
             IOException { HResult: sharingViolation } =>
-                "Файл відкрито в іншій програмі, наприклад в Excel. Закрий його там і спробуй ще раз.",
+                "Файл відкрито в іншій програмі, наприклад в Excel. Закрийте його там і спробуйте ще раз.",
             IOException { HResult: diskFull } => "На диску бракує місця.",
             _ => e.Message,
         };

@@ -31,7 +31,7 @@ static class Program
         if (!Console.IsInputRedirected)
         {
             Console.WriteLine();
-            Console.WriteLine("Натисни будь-яку клавішу, щоб закрити вікно.");
+            Console.WriteLine("Натисніть будь-яку клавішу, щоб закрити вікно.");
             Console.ReadKey(intercept: true);
         }
         return exitCode;
@@ -89,7 +89,7 @@ static class Program
         }
 
         if (IsGameRunning())
-            throw new InvalidOperationException("Гра запущена. Закрий її та спробуй ще раз.");
+            throw new InvalidOperationException("Гра запущена. Закрийте її та спробуйте ще раз.");
 
         if (choice == ConsoleKey.D)
         {
@@ -116,11 +116,11 @@ static class Program
         catch (Exception e) when (e is UnauthorizedAccessException or IOException { HResult: SharingViolation })
         {
             throw new InvalidOperationException($"Не вдалося записати {StageName} поруч з інсталятором. " +
-                "Закрий програму, яка користується цим файлом, або перенеси інсталятор разом із файлом мода в іншу теку.", e);
+                "Закрийте програму, яка користується цим файлом, або перенесіть інсталятор разом із файлом мода в іншу теку.", e);
         }
         Console.WriteLine();
         Console.WriteLine($"Готово: {path}");
-        Console.WriteLine("Додай цей файл у свій мод-менеджер. Сама гра не змінилася.");
+        Console.WriteLine("Додайте цей файл у свій мод-менеджер. Сама гра не змінилася.");
     }
 
     static ModFile ReadMod(string path)
@@ -135,7 +135,7 @@ static class Program
         return files.Length switch
         {
             1 => files[0],
-            0 => throw new InvalidOperationException($"Поруч з інсталятором немає файла мода (*{ModFile.Extension}). Розпакуй увесь архів в одну теку."),
+            0 => throw new InvalidOperationException($"Поруч з інсталятором немає файла мода (*{ModFile.Extension}). Розпакуйте весь архів в одну теку."),
             _ => throw new InvalidOperationException($"Поруч з інсталятором кілька файлів мода, а має бути один: {string.Join(", ", files.Select(Path.GetFileName))}."),
         };
     }
@@ -172,11 +172,11 @@ static class Program
         return e switch
         {
             UnauthorizedAccessException =>
-                "Немає доступу до файлів гри. Якщо гра запущена, закрий її. Якщо ні, запусти інсталятор від імені адміністратора.",
+                "Немає доступу до файлів гри. Якщо гра запущена, закрийте її. Якщо ні, запустіть інсталятор від імені адміністратора.",
             IOException { HResult: SharingViolation or lockViolation } =>
-                "Файли гри зайняті іншою програмою. Закрий гру й інші програми для модів та спробуй ще раз.",
+                "Файли гри зайняті іншою програмою. Закрийте гру й інші програми для модів та спробуйте ще раз.",
             FileNotFoundException or DirectoryNotFoundException =>
-                "У теці гри бракує файлів. Перевір цілісність файлів гри в Steam і спробуй ще раз.",
+                "У теці гри бракує файлів. Перевірте цілісність файлів гри в Steam і спробуйте ще раз.",
             IOException { HResult: diskFull } => "На диску бракує місця.",
             InvalidDataException or InvalidOperationException => e.Message,
             _ => $"Не вдалося завершити роботу: {e.Message}",

@@ -12,7 +12,7 @@ static class GameFolder
 
     public static string Ask()
     {
-        Console.WriteLine("Теку гри не знайдено. Встав шлях до теки, де лежить RiftApart.exe, і натисни Enter.");
+        Console.WriteLine("Теку гри не знайдено. Вставте шлях до теки, де лежить RiftApart.exe, і натисніть Enter.");
         Console.WriteLine("(У Steam: правою кнопкою на грі → «Керування» → «Переглянути локальні файли».)");
         while (true)
         {
@@ -20,7 +20,7 @@ static class GameFolder
             string line = Console.ReadLine() ?? throw new InvalidOperationException("Теку гри не вказано.");
             string folder = line.Trim().Trim('"');
             if (Game.IsGameFolder(folder)) return folder;
-            Console.WriteLine($"У цій теці немає {Game.ExeName} і toc. Спробуй ще раз.");
+            Console.WriteLine($"У цій теці немає {Game.ExeName} і toc. Спробуйте ще раз.");
         }
     }
 

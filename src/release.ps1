@@ -20,7 +20,7 @@ if (-not $Game) {
     }
 }
 if (-not $Game -or -not (Test-Path "$Game\RiftApart.exe")) {
-    Write-Host 'Гру не знайдено. Запусти так: release.bat "тека гри"' -ForegroundColor Red
+    Write-Host 'Гру не знайдено. Запустіть так: release.bat "тека гри"' -ForegroundColor Red
     exit 1
 }
 
@@ -35,5 +35,5 @@ Run 'Самоперевірка' { & "$release\LocTool.exe" --selftest $Game | O
 Run 'Мод із translate\uk.csv' { & "$release\LocTool.exe" --build $Game translate\uk.csv en_uk "$player\rcra-ua_en-uk.mod" | Out-Host }
 Compress-Archive "$player\UA-Installer.exe", "$player\rcra-ua_en-uk.mod" "$release\rcra-ua.zip" -Force
 
-Write-Host "`nГотово. До релізу на GitHub додай усе з теки $release`:" -ForegroundColor Green
+Write-Host "`nГотово. До релізу на GitHub додайте все з теки $release`:" -ForegroundColor Green
 Get-ChildItem $release | ForEach-Object { Write-Host "  $($_.Name)" }

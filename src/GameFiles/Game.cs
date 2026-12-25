@@ -12,7 +12,7 @@ public sealed class Game(string folder)
     public const string ModArchive = @"d\mods\ukrainian";
 
     const string RepairAdvice =
-        "У Steam: властивості гри → «Встановлені файли» → «Перевірити цілісність файлів гри», потім спробуй ще раз.";
+        "У Steam: властивості гри → «Встановлені файли» → «Перевірити цілісність файлів гри», потім спробуйте ще раз.";
 
     readonly string tocPath = Path.Combine(folder, "toc");
     readonly string backupPath = Path.Combine(folder, "toc.BAK");

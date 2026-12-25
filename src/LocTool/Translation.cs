@@ -15,11 +15,11 @@ static class Translation
     public static Game OpenGame(string folder) =>
         Game.IsGameFolder(folder)
             ? new Game(folder)
-            : throw new InvalidDataException($"У теці «{folder}» немає {Game.ExeName} і toc. Вибери теку гри.");
+            : throw new InvalidDataException($"У теці «{folder}» немає {Game.ExeName} і toc. Виберіть теку гри.");
 
     public static string Export(string gameFolder, IReadOnlyList<GameLanguage> languages, string csvPath)
     {
-        if (languages.Count == 0) throw new InvalidDataException("Познач хоча б одну мову для експорту.");
+        if (languages.Count == 0) throw new InvalidDataException("Позначте хоча б одну мову для експорту.");
         var game = OpenGame(gameFolder);
         var toc = game.ReadOriginalToc();
         var tables = languages.Select(language => game.ReadTexts(toc, language.Group)).ToList();
