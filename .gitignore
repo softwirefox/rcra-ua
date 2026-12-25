@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+publish/
+*.user
+
+# a global gitignore hides these, but here they are hand-written sources
+!*.csproj
+
+# game data and built mods never go into the repository
+*.stage
+*.warnings.txt
