@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GameFiles/GameFiles.csproj" />
+    <Project Path="src/Installer/Installer.csproj" />
+    <Project Path="src/LocTool/LocTool.csproj" />
+  </Folder>
+</Solution>
