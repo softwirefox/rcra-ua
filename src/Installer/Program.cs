@@ -89,6 +89,7 @@ static class Program
             game.Install(mod, PrintStep);
             Console.WriteLine();
             Console.WriteLine("Готово: локалізацію встановлено.");
+            Console.WriteLine("Лишилося вибрати її в налаштуваннях гри: мова тексту «УКРАЇНСЬКА» (або «UKRAINIAN»).");
         }
     }
 
