@@ -10,3 +10,10 @@ publish/
 # game data and built mods never go into the repository
 *.mod
 *.warnings.txt
+
+# translation working files: they carry the game's original texts, so they stay local
+translate/rcra_*.csv
+translate/test_translate.csv
+translate/batches/
+translate/work/
+__pycache__/
