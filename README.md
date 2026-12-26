@@ -21,7 +21,7 @@
 
 [![Завантажити українізатор](docs/download.svg)](https://github.com/softwirefox/rcra-ua/releases/latest/download/rcra-ua.zip)
 
-Дзеркало: [Nexus Mods](https://www.nexusmods.com/ratchetandclankriftapart/mods/116)
+Дзеркало: [Nexus Mods](https://www.nexusmods.com/ratchetandclankriftapart/mods/116) · [Посібник у Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3862665537)
 
 1. **Розпакуйте** вміст архіву в будь-яку теку.
 2. **Запустіть** `UA-Installer.exe`. (Він сам знайде гру).
